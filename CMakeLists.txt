@@ -60,11 +60,43 @@ option(BUILD_BENCHMARKING "Build the benchmarking suite" OFF)
 add_library(${PROJECT_NAME})
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 
+# --- Dependencies Section ---
+find_package(queue REQUIRED)
+target_link_libraries(${PROJECT_NAME}
+        PUBLIC
+        queue::queue
+)
+
+
 target_sources(${PROJECT_NAME}
         PUBLIC
         FILE_SET CXX_MODULES
         BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/src"
-        FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/SampleModule.ixx"
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClient.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClient.Transport.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Request/Url.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Request/Chunk.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Common/HeadersBag.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Request/RequestPayload.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Response/Response.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Response/ErrorResponse.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Response/ResponseBody.ixx"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Response/ResponseBodyStatus.ixx"
+)
+
+target_sources(${PROJECT_NAME}
+        PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Transport.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Get.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Post.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Put.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Patch.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Delete.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Head.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Push.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/RestClientImpl/RestClient.Pull.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Request/Url.cpp"
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -73,6 +105,15 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
         PROJECT_NAME="${PROJECT_NAME}"
         PROJECT_VERSION="${PROJECT_VERSION}"
 )
+
+# --- Dependencies Section ---
+find_package(httplib REQUIRED)
+
+target_link_libraries(${PROJECT_NAME}
+        PRIVATE
+        httplib::httplib
+)
+
 
 # Embed source text directly into PCM artifacts for self-contained BMIs
 target_compile_options(${PROJECT_NAME} PUBLIC
@@ -85,12 +126,13 @@ if(BUILD_TESTING)
     find_package(GTest REQUIRED)
     enable_testing()
     add_executable(${PROJECT_NAME}_tests
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/exemple.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/RestClientGetTest.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/RestClientPostPutTest.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/RestClientDeleteTest.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/RestClientPatchTest.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/RestClientHeadTest.cpp"
     )
-    if(CLANG_TIDY_EXE)
-        set_target_properties(${PROJECT_NAME}_tests PROPERTIES CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}")
-    endif()
-    target_link_libraries(${PROJECT_NAME}_tests PRIVATE ${PROJECT_NAME}::${PROJECT_NAME} GTest::gtest GTest::gtest_main)
+    target_link_libraries(${PROJECT_NAME}_tests PRIVATE ${PROJECT_NAME}::${PROJECT_NAME} GTest::gtest GTest::gtest_main httplib::httplib)
     target_compile_features(${PROJECT_NAME}_tests PRIVATE cxx_std_23)
     add_test(NAME ${PROJECT_NAME}_tests COMMAND ${PROJECT_NAME}_tests)
 endif()
@@ -107,6 +149,7 @@ if(BUILD_BENCHMARKING)
     target_link_libraries(${PROJECT_NAME}_bench PRIVATE ${PROJECT_NAME}::${PROJECT_NAME} benchmark::benchmark benchmark::benchmark_main)
     target_compile_features(${PROJECT_NAME}_bench PRIVATE cxx_std_23)
 endif()
+
 
 # --- Installation & Export Rules ---
 include(GNUInstallDirs)

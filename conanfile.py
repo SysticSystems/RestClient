@@ -59,6 +59,10 @@ class ProjectConan(ConanFile):
         )
         cmake.build()
 
+    def requirements(self):
+        self.requires("cpp-httplib/0.15.3")
+        self.requires("queue/0.1.0@systic/dev")
+
     def build_requirements(self):
         self.test_requires("gtest/1.14.0")
         self.test_requires("benchmark/1.8.3")
